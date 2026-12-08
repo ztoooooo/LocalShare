@@ -1,0 +1,19 @@
+# 构建产物
+build/bin
+
+# 前端依赖与构建输出
+node_modules
+frontend/dist
+
+# 运行时数据（共享目录与配置）
+localShareData/
+config.json
+
+# 日志与临时文件
+*.log
+*.tmp
+*.out
+
+# 系统文件
+.DS_Store
+Thumbs.db

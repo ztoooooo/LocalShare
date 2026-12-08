@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>LocalShare · 局域网文件分享</title>
+<style>
+  :root {
+    --text:#1d1d1f; --sub:#6e6e73; --accent:#0a84ff; --accent2:#5e5ce6; --danger:#ff3b30; --green:#30d158;
+    --card:rgba(255,255,255,.55); --card2:rgba(255,255,255,.72); --bd:rgba(255,255,255,.65);
+    --row:rgba(255,255,255,.28); --row-hi:rgba(255,255,255,.62); --hover:rgba(255,255,255,.5);
+    --shadow:0 24px 60px rgba(31,38,135,.16); --inner:inset 0 1px 0 rgba(255,255,255,.7); --sep:rgba(0,0,0,.07);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{min-height:100%}
+  body{
+    color:var(--text); font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Helvetica Neue","Microsoft YaHei",system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased; overflow-x:hidden;
+    background:radial-gradient(1200px 700px at 15% 10%,#ffd6e8 0,transparent 60%),radial-gradient(1000px 700px at 85% 0,#bcd9ff 0,transparent 55%),radial-gradient(900px 800px at 50% 105%,#d8c8ff 0,transparent 60%),#eef1f7;
+    background-attachment:fixed; min-height:100vh; padding:26px 16px 50px;
+  }
+  .blob{position:fixed;border-radius:50%;filter:blur(60px);opacity:.5;z-index:0;animation:float 18s ease-in-out infinite;pointer-events:none}
+  .b1{width:380px;height:380px;left:-90px;top:-70px;background:#ff8fab}
+  .b2{width:340px;height:340px;right:-70px;top:140px;background:#6ea8ff;animation-delay:-6s}
+  .b3{width:400px;height:400px;left:35%;bottom:-180px;background:#b78bff;animation-delay:-11s}
+  @keyframes float{0%,100%{transform:translate(0,0) scale(1)}33%{transform:translate(40px,-30px) scale(1.08)}66%{transform:translate(-30px,30px) scale(.95)}}
+  .wrap{position:relative;z-index:1;max-width:980px;margin:0 auto}
+  .glass{background:var(--card);backdrop-filter:blur(30px) saturate(180%);-webkit-backdrop-filter:blur(30px) saturate(180%);border:1px solid var(--bd);border-radius:24px;box-shadow:var(--shadow),var(--inner)}
+  .glass2{background:var(--card2);backdrop-filter:blur(34px) saturate(190%);-webkit-backdrop-filter:blur(34px) saturate(190%);border:1px solid var(--bd);box-shadow:0 10px 34px rgba(31,38,135,.14),var(--inner)}
+  .hero{display:flex;align-items:center;gap:16px;padding:22px 24px;margin-bottom:16px;flex-wrap:wrap}
+  .logo{width:54px;height:54px;border-radius:17px;flex:none;display:grid;place-items:center;background:linear-gradient(145deg,#0a84ff,#5e5ce6 55%,#ff375f);box-shadow:0 10px 24px rgba(10,132,255,.35),inset 0 1px 0 rgba(255,255,255,.5)}
+  .logo svg{width:28px;height:28px;fill:#fff}
+  h1{font-size:23px;font-weight:700;letter-spacing:-.3px}
+  .sub{color:var(--sub);font-size:13px;margin-top:3px}
+  .pill{margin-left:auto;display:flex;align-items:center;gap:7px;padding:7px 14px;border-radius:999px;font-size:12.5px;color:var(--sub);background:var(--row);border:1px solid var(--bd)}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 0 4px rgba(48,209,88,.2)}
+  .panel{padding:16px 18px}
+  .toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+  .btn{display:inline-flex;align-items:center;gap:7px;padding:10px 18px;border-radius:13px;border:1px solid var(--bd);background:var(--row);color:var(--text);font-size:13.5px;font-weight:600;cursor:pointer;transition:transform .22s cubic-bezier(.34,1.56,.64,1),background .2s;font-family:inherit}
+  .btn:hover{background:var(--row-hi);transform:translateY(-1px)}
+  .btn:active{transform:scale(.96)}
+  .btn-primary{color:#fff;border:0;background:linear-gradient(145deg,#0a84ff,#5e5ce6);box-shadow:0 10px 22px rgba(10,132,255,.35),inset 0 1px 0 rgba(255,255,255,.35)}
+  .btn svg{width:16px;height:16px;fill:currentColor}
+  .spacer{flex:1}
+  .crumb{display:flex;align-items:center;gap:3px;font-size:13px;flex-wrap:wrap;margin-bottom:12px}
+  .crumb button{background:none;border:0;color:var(--accent);cursor:pointer;font-size:13px;padding:4px 7px;border-radius:8px;font-family:inherit}
+  .crumb button:hover{background:var(--hover)}
+  .crumb .cur{font-weight:600;padding:4px 7px}
+  .crumb .sep{opacity:.45}
+  .table-card{overflow:hidden}
+  table{width:100%;border-collapse:collapse}
+  thead th{text-align:left;font-size:12px;font-weight:600;color:var(--sub);padding:12px 18px;background:var(--row);border-bottom:1px solid var(--sep)}
+  tbody td{padding:12px 18px;font-size:13.5px;border-bottom:1px solid var(--sep)}
+  tbody tr{transition:background .18s}
+  tbody tr:hover{background:var(--hover)}
+  tbody tr:last-child td{border-bottom:0}
+  .name-cell{display:flex;align-items:center;gap:10px;min-width:0}
+  .name-cell svg{width:20px;height:20px;flex:none}
+  .name-cell a{color:var(--accent);text-decoration:none;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .name-cell a:hover{text-decoration:underline}
+  .name-cell .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .col-size,.col-time{color:var(--sub);font-variant-numeric:tabular-nums;white-space:nowrap;width:120px}
+  .col-act{width:110px;text-align:right}
+  .dl{display:inline-flex;align-items:center;gap:5px;padding:6px 12px;border-radius:10px;border:1px solid var(--bd);background:var(--row);color:var(--accent);font-size:12.5px;font-weight:600;cursor:pointer;text-decoration:none;transition:.2s;font-family:inherit}
+  .dl:hover{background:var(--row-hi)}
+  .dl svg{width:14px;height:14px;fill:currentColor}
+  .empty{text-align:center;color:var(--sub);padding:42px 20px;font-size:13.5px}
+  /* 上传区 */
+  .upload-zone{margin-bottom:14px;padding:26px 18px;border-radius:18px;text-align:center;border:2px dashed rgba(10,132,255,.35);background:rgba(255,255,255,.25);transition:.25s;cursor:pointer}
+  .upload-zone:hover,.upload-zone.drag{border-color:var(--accent);background:rgba(10,132,255,.08)}
+  .upload-zone svg{width:36px;height:36px;fill:var(--accent);opacity:.75}
+  .upload-zone .t{font-size:15px;font-weight:700;margin:9px 0 4px}
+  .upload-zone .d{font-size:12.5px;color:var(--sub)}
+  .progress{display:none;margin-top:12px;height:8px;border-radius:999px;background:rgba(120,120,128,.2);overflow:hidden}
+  .progress.show{display:block}
+  .progress i{display:block;height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,#0a84ff,#5e5ce6);transition:width .2s}
+  .toast{position:fixed;left:50%;bottom:30px;transform:translate(-50%,80px);padding:11px 22px;border-radius:999px;font-size:13px;font-weight:600;color:#fff;background:rgba(28,32,50,.85);backdrop-filter:blur(20px);box-shadow:0 12px 30px rgba(0,0,0,.3);opacity:0;transition:.35s cubic-bezier(.34,1.56,.64,1);z-index:50;pointer-events:none}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  .toast.err{background:rgba(255,59,48,.92)}
+  /* 令牌门（JS 检测到 401 时渲染） */
+  .gate{max-width:400px;margin:8vh auto;padding:32px 28px}
+  .gate .logo{margin:0 auto 16px}
+  .gate h2{text-align:center;font-size:20px;margin-bottom:8px}
+  .gate p{text-align:center;color:var(--sub);font-size:13px;margin-bottom:20px}
+  .gate input{width:100%;padding:13px 16px;border-radius:14px;border:1px solid var(--bd);background:rgba(255,255,255,.55);font-size:14px;outline:none;font-family:inherit;transition:.2s}
+  .gate input:focus{border-color:var(--accent);background:rgba(255,255,255,.85);box-shadow:0 0 0 4px rgba(10,132,255,.15)}
+  .gate .btn{width:100%;margin-top:13px;justify-content:center;padding:13px}
+  @media (max-width:640px){
+    body{padding:14px 10px 40px}
+    .hero{padding:18px 16px}
+    .col-time{display:none}
+    .col-size{width:80px}
+    tbody td,thead th{padding:10px 12px}
+    h1{font-size:20px}
+  }
+  @media (prefers-reduced-motion:reduce){.blob{animation:none}*{transition-duration:.01ms!important;animation-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+<div class="wrap" id="root"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  "use strict";
+  var params = new URLSearchParams(location.search);
+  var token = params.get("access") || "";
+  var cwd = "";
+  var uploadEnabled = false;
+
+  var ICON = {
+    share:'<svg viewBox="0 0 24 24"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92s2.92-1.31 2.92-2.92-1.31-2.92-2.92-2.92z"/></svg>',
+    folder:'<svg viewBox="0 0 24 24" fill="#59a8ff"><path d="M10 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z"/></svg>',
+    file:'<svg viewBox="0 0 24 24" fill="#a1a1aa"><path d="M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/></svg>',
+    download:'<svg viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>',
+    upload:'<svg viewBox="0 0 24 24"><path d="M9 16h6v-6h4l-7-7-7 7h4v6zm-4 2h14v2H5v-2z"/></svg>'
+  };
+
+  function $(id){return document.getElementById(id);}
+  function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+  function toast(msg,isErr){var t=$("toast");t.textContent=msg;t.className="toast show"+(isErr?" err":"");setTimeout(function(){t.className="toast";},2400);}
+  function fmtSize(n){if(!n)return"-";var u=["B","KB","MB","GB","TB"],i=0,v=n;while(v>=1024&&i<u.length-1){v/=1024;i++;}return v.toFixed(i===0?0:1)+" "+u[i];}
+  function fmtTime(t){if(!t)return"-";var d=new Date(t);if(isNaN(d.getTime()))return"-";function p(x){return String(x).padStart(2,"0");}return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())+" "+p(d.getHours())+":"+p(d.getMinutes());}
+  function api(path){var sep=path.indexOf("?")>=0?"&":"?";return path+(token?sep+"access="+encodeURIComponent(token):"");}
+  function dlPath(p){return api("download?path="+encodeURIComponent(p));}
+
+  /* 令牌门 */
+  function renderGate(){
+    $("root").innerHTML='<div class="glass gate"><div class="logo">'+ICON.share+'</div><h2>LocalShare 访问验证</h2><p>该共享已启用访问令牌，请输入令牌后继续</p>'+
+      '<input id="gateToken" type="password" placeholder="访问令牌 access token" autocomplete="off">'+
+      '<button class="btn btn-primary" id="gateBtn">进入共享</button></div>';
+    function enter(){var v=$("gateToken").value.trim();if(!v){toast("令牌不能为空",true);return;}token=v;load();}
+    $("gateBtn").onclick=enter;
+    $("gateToken").addEventListener("keydown",function(e){if(e.key==="Enter")enter();});
+  }
+
+  /* 主界面 */
+  function render(data){
+    uploadEnabled = data.uploadEnabled === true;
+    var parts = data.path ? data.path.split("/").filter(Boolean) : [];
+    var crumb = '<button data-path="">共享根目录</button>';
+    var acc = "";
+    parts.forEach(function(p){acc+=(acc?"/":"")+p;crumb+='<span class="sep">/</span><button data-path="'+esc(acc)+'">'+esc(p)+'</button>';});
+
+    var rows = data.entries.length ? data.entries.map(function(en){
+      var icon = en.isDir ? ICON.folder : ICON.file;
+      var name = en.isDir ? '<a data-dir="'+esc(en.path)+'">'+esc(en.name)+'</a>' : '<span class="n">'+esc(en.name)+'</span>';
+      var act = en.isDir
+        ? '<a class="dl" href="'+dlPath(en.path)+'">'+ICON.download+'打包下载</a>'
+        : '<a class="dl" href="'+dlPath(en.path)+'">'+ICON.download+'下载</a>';
+      return '<tr><td><div class="name-cell">'+icon+name+'</div></td>'+
+        '<td class="col-size">'+(en.isDir?"-":fmtSize(en.size))+'</td>'+
+        '<td class="col-time">'+fmtTime(en.modTime)+'</td><td class="col-act">'+act+'</td></tr>';
+    }).join("") : '<tr><td colspan="4" class="empty">该目录为空</td></tr>';
+
+    var uploadUI = uploadEnabled ?
+      '<div class="upload-zone" id="uz">'+ICON.upload+'<div class="t">点击或拖拽文件到此处上传</div><div class="d">支持多文件，上传到当前目录，同名文件自动重命名</div>'+
+      '<input type="file" id="fileInput" multiple style="display:none"><div class="progress" id="prog"><i></i></div></div>' : "";
+
+    $("root").innerHTML =
+      '<div class="hero glass"><div class="logo">'+ICON.share+'</div>'+
+      '<div><h1>局域网文件分享</h1><div class="sub">同一网络下的设备可访问和下载共享文件</div></div>'+
+      '<div class="pill"><span class="dot"></span>LocalShare 在线</div></div>'+
+      '<div class="glass panel">'+
+        uploadUI+
+        '<div class="toolbar"><span class="spacer"></span><span style="font-size:12.5px;color:var(--sub)">共 '+data.entries.length+' 个项目</span></div>'+
+        '<div class="crumb">'+crumb+'</div>'+
+        '<div class="table-card glass2"><table>'+
+          '<thead><tr><th>名称</th><th class="col-size">大小</th><th class="col-time">修改时间</th><th class="col-act">操作</th></tr></thead>'+
+          '<tbody>'+rows+'</tbody></table></div>'+
+      '</div>';
+
+    document.querySelectorAll("[data-dir]").forEach(function(a){a.onclick=function(){cwd=a.dataset.dir;load();};});
+    document.querySelectorAll(".crumb button").forEach(function(b){b.onclick=function(){cwd=b.dataset.path||"";load();};});
+    if (uploadEnabled) bindUpload();
+  }
+
+  function bindUpload(){
+    var uz=$("uz"), input=$("fileInput"), prog=$("prog"), bar=prog.querySelector("i");
+    uz.onclick=function(){input.click();};
+    input.onchange=function(){if(input.files.length)doUpload(input.files);};
+    ["dragenter","dragover"].forEach(function(ev){uz.addEventListener(ev,function(e){e.preventDefault();uz.classList.add("drag");});});
+    ["dragleave","drop"].forEach(function(ev){uz.addEventListener(ev,function(e){e.preventDefault();uz.classList.remove("drag");});});
+    uz.addEventListener("drop",function(e){if(e.dataTransfer.files.length)doUpload(e.dataTransfer.files);});
+
+    function doUpload(files){
+      var fd = new FormData();
+      for (var i=0;i<files.length;i++) fd.append("files", files[i]);
+      var xhr = new XMLHttpRequest();
+      prog.classList.add("show"); bar.style.width="0";
+      xhr.upload.onprogress = function(e){ if(e.lengthComputable) bar.style.width=Math.round(e.loaded/e.total*100)+"%"; };
+      xhr.onload = function(){
+        if (xhr.status===200){ bar.style.width="100%"; toast("上传成功，共 "+files.length+" 个文件"); setTimeout(load,500); }
+        else if (xhr.status===403){ toast("管理员未开启访客上传",true); load(); }
+        else { toast("上传失败："+xhr.status,true); }
+      };
+      xhr.onerror = function(){ toast("网络错误，上传失败",true); };
+      xhr.open("POST", api("upload?path="+encodeURIComponent(cwd)));
+      xhr.send(fd);
+    }
+  }
+
+  function load(){
+    fetch(api("list?path="+encodeURIComponent(cwd)))
+      .then(function(r){
+        if (r.status===401){ renderGate(); throw new Error("unauthorized"); }
+        if (!r.ok) throw new Error("HTTP "+r.status);
+        return r.json();
+      })
+      .then(render)
+      .catch(function(e){ if(e.message!=="unauthorized") toast("加载失败："+e.message,true); });
+  }
+
+  load();
+})();
+</script>
+</body>
+</html>
