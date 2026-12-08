@@ -175,7 +175,7 @@ async function renderRunning() {
   const st = state.status!;
   $("#app").innerHTML = `
     ${renderBg()}
-    <div class="wrap view">
+    <div class="wrap view wrap-running">
       <div class="hero glass">
         <div class="logo">${ICONS.share}</div>
         <div class="htxt">

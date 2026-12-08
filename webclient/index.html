@@ -196,13 +196,13 @@
         else { toast("上传失败："+xhr.status,true); }
       };
       xhr.onerror = function(){ toast("网络错误，上传失败",true); };
-      xhr.open("POST", api("upload?path="+encodeURIComponent(cwd)));
+      xhr.open("POST", api("api/upload?path="+encodeURIComponent(cwd)));
       xhr.send(fd);
     }
   }
 
   function load(){
-    fetch(api("list?path="+encodeURIComponent(cwd)))
+    fetch(api("api/list?path="+encodeURIComponent(cwd)))
       .then(function(r){
         if (r.status===401){ renderGate(); throw new Error("unauthorized"); }
         if (!r.ok) throw new Error("HTTP "+r.status);
