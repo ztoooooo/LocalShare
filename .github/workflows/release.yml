@@ -1,0 +1,86 @@
+name: Release
+
+# 推送 v 开头的标签时触发，例如：git tag v1.0.0 && git push origin v1.0.0
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            label: windows_amd64
+          - os: ubuntu-latest
+            label: linux_amd64
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 安装 Go（版本取自 go.mod）
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: 安装 Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: 安装 Wails CLI
+        run: go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.1
+
+      - name: 安装 Linux 依赖（GTK / WebKit）
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgtk-3-dev libwebkit2gtk-4.1-dev libglib2.0-dev
+
+      - name: 构建发行包
+        shell: bash
+        run: |
+          VERSION=${GITHUB_REF_NAME#v}
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            wails build -clean -webview2 embed
+          else
+            wails build -clean
+          fi
+
+      - name: 打包 Windows 产物
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          cd build/bin
+          mv LocalShare.exe "LocalShare_${VERSION}_${{ matrix.label }}.exe"
+          7z a "LocalShare_${VERSION}_${{ matrix.label }}.zip" "LocalShare_${VERSION}_${{ matrix.label }}.exe"
+          sha256sum "LocalShare_${VERSION}_${{ matrix.label }}.zip" "LocalShare_${VERSION}_${{ matrix.label }}.exe" > "SHA256SUMS_${{ matrix.label }}.txt"
+
+      - name: 打包 Linux 产物
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          cd build/bin
+          mv LocalShare "LocalShare_${VERSION}_${{ matrix.label }}"
+          chmod +x "LocalShare_${VERSION}_${{ matrix.label }}"
+          tar -czf "LocalShare_${VERSION}_${{ matrix.label }}.tar.gz" "LocalShare_${VERSION}_${{ matrix.label }}"
+          sha256sum "LocalShare_${VERSION}_${{ matrix.label }}.tar.gz" "LocalShare_${VERSION}_${{ matrix.label }}" > "SHA256SUMS_${{ matrix.label }}.txt"
+
+      - name: 发布到 GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            build/bin/LocalShare_*.zip
+            build/bin/LocalShare_*.tar.gz
+            build/bin/SHA256SUMS_*.txt
