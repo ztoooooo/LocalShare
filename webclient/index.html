@@ -120,7 +120,7 @@
   function $(id){return document.getElementById(id);}
   function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
   function toast(msg,isErr){var t=$("toast");t.textContent=msg;t.className="toast show"+(isErr?" err":"");setTimeout(function(){t.className="toast";},2400);}
-  function fmtSize(n){if(!n)return"-";var u=["B","KB","MB","GB","TB"],i=0,v=n;while(v>=1024&&i<u.length-1){v/=1024;i++;}return v.toFixed(i===0?0:1)+" "+u[i];}
+  function fmtSize(n){if(!n)return"-";var u=["B","KB","MB","GB","TB"],i=0,v=n;while(v>=1024&&i<u.length-1){v/=1024;i++;}var d=i===0?0:i===1?1:2;return parseFloat(v.toFixed(d))+" "+u[i];}
   function fmtTime(t){if(!t)return"-";var d=new Date(t);if(isNaN(d.getTime()))return"-";function p(x){return String(x).padStart(2,"0");}return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())+" "+p(d.getHours())+":"+p(d.getMinutes());}
   function api(path){var sep=path.indexOf("?")>=0?"&":"?";return path+(token?sep+"access="+encodeURIComponent(token):"");}
   function dlPath(p){return api("download?path="+encodeURIComponent(p));}

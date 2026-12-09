@@ -16,10 +16,16 @@ func main() {
 
 	err := wails.Run(&options.App{
 		Title:  "LocalShare · 局域网文件分享",
-		Width:  1120,
-		Height: 820,
-		MinWidth:  920,
-		MinHeight: 680,
+		Width:  960,
+		Height: 1100,
+		MinWidth:  800,
+		MinHeight: 900,
+		DragAndDrop: &options.DragAndDrop{
+			EnableFileDrop:     true, // 启用 Wails 原生文件拖放，回调返回真实绝对路径
+			DisableWebViewDrop: true, // 禁用 WebView 默认 HTML5 拖放，避免拖入文件被浏览器直接打开
+			CSSDropProperty:    "--localshare-drag",
+			CSSDropValue:       "1",
+		},
 		AssetServer: &assetserver.Options{
 			Assets: assets,
 		},

@@ -19,6 +19,9 @@ import {
 } from "../wailsjs/go/main/App";
 import type { main } from "../wailsjs/go/models";
 import type { share } from "../wailsjs/go/models";
+import { OnFileDrop } from "../wailsjs/runtime/runtime";
+
+const GITHUB_URL = "https://github.com/ztoooooo/LocalShare";
 
 /* ---------- 小工具 ---------- */
 const $ = <T extends HTMLElement = HTMLElement>(sel: string) => document.querySelector(sel) as T;
@@ -37,7 +40,9 @@ function fmtSize(n: number): string {
   let i = 0;
   let v = n;
   while (v >= 1024 && i < units.length - 1) { v /= 1024; i++; }
-  return `${v.toFixed(i === 0 ? 0 : 1)} ${units[i]}`;
+  // 字节取整；KB 保留 1 位；MB 及以上保留 2 位并去掉多余的 .00
+  const digits = i === 0 ? 0 : i === 1 ? 1 : 2;
+  return `${parseFloat(v.toFixed(digits))} ${units[i]}`;
 }
 
 function fmtTime(t: string): string {
@@ -59,6 +64,8 @@ const ICONS = {
   browser: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 14H5V8h14v10z"/></svg>',
   addFile: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zm-1 7V3.5L18.5 9H13zM8 13h3v-3h2v3h3v2h-3v3h-2v-3H8v-2z"/></svg>',
   addFolder: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M20 6h-8l-2-2H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-1 8h-3v3h-2v-3h-3v-2h3V9h2v3h3v2z"/></svg>',
+  gear: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.488.488 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94 0 .31.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>',
+  github: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5C5.37.5 0 5.78 0 12.29c0 5.21 3.44 9.63 8.21 11.19.6.11.82-.25.82-.57 0-.28-.01-1.02-.02-2-3.34.71-4.04-1.58-4.04-1.58-.55-1.37-1.34-1.74-1.34-1.74-1.09-.73.08-.72.08-.72 1.2.08 1.84 1.21 1.84 1.21 1.07 1.8 2.81 1.28 3.5.98.11-.76.42-1.28.76-1.57-2.67-.3-5.47-1.31-5.47-5.83 0-1.29.47-2.34 1.24-3.17-.12-.3-.53-1.51.12-3.15 0 0 1.01-.32 3.3 1.21a11.5 11.5 0 0 1 6.01 0c2.29-1.53 3.3-1.21 3.3-1.21.65 1.64.24 2.85.12 3.15.77.83 1.24 1.88 1.24 3.17 0 4.53-2.81 5.52-5.49 5.81.43.37.81 1.09.81 2.2 0 1.59-.02 2.87-.02 3.26 0 .32.22.69.83.57A12.05 12.05 0 0 0 24 12.29C24 5.78 18.63.5 12 .5z"/></svg>',
 };
 
 /* ---------- 全局状态 ---------- */
@@ -87,7 +94,7 @@ async function renderSetup() {
   const cfg = await GetConfig();
   $("#app").innerHTML = `
     ${renderBg()}
-    <div class="wrap view">
+    <div class="wrap view wrap-setup">
       <div class="hero glass">
         <div class="logo">${ICONS.share}</div>
         <div class="htxt">
@@ -116,28 +123,16 @@ async function renderSetup() {
           <div class="hint">上传与复制的文件将保存在这里，默认可执行文件同级 localShareData 目录</div>
         </div>
 
-        <div class="field">
-          <div class="switch-row">
-            <div class="switch-info">
-              <div class="t">访问令牌（加密访问）</div>
-              <div class="d">开启后访问地址须携带 access 令牌，令牌可随时刷新</div>
-            </div>
-            <label class="switch"><input id="authEn" type="checkbox" ${cfg.authEnabled ? "checked" : ""}><span class="slider"></span></label>
-          </div>
-          <div class="switch-row">
-            <div class="switch-info">
-              <div class="t">允许访客上传</div>
-              <div class="d">开启后浏览器端访客可向共享目录上传文件，默认关闭</div>
-            </div>
-            <label class="switch"><input id="uploadEn" type="checkbox" ${cfg.uploadEnabled ? "checked" : ""}><span class="slider"></span></label>
-          </div>
-        </div>
+        <div class="setup-note">访问令牌与访客上传权限，可在启动后点击右上角「共享设置」调整</div>
 
         <div class="setup-actions">
           <button class="btn btn-primary btn-lg" id="startBtn">启动共享服务</button>
         </div>
         <div class="error-banner" id="setupErr"></div>
       </div>
+      <footer class="app-footer">
+        <button class="github-link" id="githubBtn">${ICONS.github}<span>GitHub · ztoooooo/LocalShare</span></button>
+      </footer>
     </div>
     <div class="toast" id="toast"></div>
   `;
@@ -146,16 +141,13 @@ async function renderSetup() {
     const d = await PickDirectory();
     if (d) ($("#shareDir") as HTMLInputElement).value = d;
   };
+  $("#githubBtn").onclick = () => OpenInBrowser(GITHUB_URL);
   $("#startBtn").onclick = async () => {
     const port = Number(($("#port") as HTMLInputElement).value);
     const dir = ($("#shareDir") as HTMLInputElement).value.trim();
-    const auth = ($("#authEn") as HTMLInputElement).checked;
-    const upload = ($("#uploadEn") as HTMLInputElement).checked;
     const errEl = $("#setupErr");
     errEl.classList.remove("show");
     try {
-      await SetAuthEnabled(auth);
-      await SetUploadEnabled(upload);
       const st = await StartServer(port, dir);
       state.running = true;
       state.status = st;
@@ -183,6 +175,7 @@ async function renderRunning() {
           <p class="sub">同一网络下的设备可通过浏览器访问和下载共享文件</p>
         </div>
         <div class="status-pill"><span class="dot on"></span>运行中 · :${st.port}</div>
+        <button class="btn btn-icon" id="settingsBtn" title="共享设置">${ICONS.gear}</button>
         <button class="btn btn-danger" id="stopBtn">停止服务</button>
       </div>
 
@@ -194,18 +187,6 @@ async function renderRunning() {
           <div class="addr-actions">
             <button class="btn btn-primary" id="copyBtn">${ICONS.copy}复制地址</button>
             <button class="btn" id="openBtn">${ICONS.browser}在浏览器打开</button>
-          </div>
-          <div class="switch-row">
-            <div class="switch-info"><div class="t">访问令牌</div><div class="d">开启后地址携带 access 令牌</div></div>
-            <label class="switch"><input id="authToggle" type="checkbox" ${st.authEnabled ? "checked" : ""}><span class="slider"></span></label>
-          </div>
-          <div class="switch-row">
-            <div class="switch-info"><div class="t">允许访客上传</div><div class="d">浏览器端访客上传开关</div></div>
-            <label class="switch"><input id="uploadToggle" type="checkbox" ${st.uploadEnabled ? "checked" : ""}><span class="slider"></span></label>
-          </div>
-          <div class="token-row" id="tokenRow" style="${st.authEnabled ? "" : "display:none"}">
-            <div class="token-val" id="tokenVal">${st.token}</div>
-            <button class="btn" id="refreshTokenBtn">${ICONS.refresh}刷新令牌</button>
           </div>
         </div>
         <div class="qr-box"><img id="qrImg" alt="访问二维码"></div>
@@ -233,7 +214,39 @@ async function renderRunning() {
           </table>
         </div>
       </div>
+      <footer class="app-footer">
+        <button class="github-link" id="githubBtn">${ICONS.github}<span>GitHub · ztoooooo/LocalShare</span></button>
+      </footer>
     </div>
+
+    <!-- 共享设置弹窗：访问令牌 / 访客上传 -->
+    <div class="modal-mask" id="settingsMask">
+      <div class="modal glass-strong settings-modal">
+        <h3>共享设置</h3>
+        <div class="switch-row">
+          <div class="switch-info">
+            <div class="t">访问令牌（加密访问）</div>
+            <div class="d">开启后访问地址须携带 access 令牌，由服务端强制校验</div>
+          </div>
+          <label class="switch"><input id="authToggle" type="checkbox" ${st.authEnabled ? "checked" : ""}><span class="slider"></span></label>
+        </div>
+        <div class="switch-row">
+          <div class="switch-info">
+            <div class="t">允许访客上传</div>
+            <div class="d">开启后浏览器端访客可向共享目录上传文件，默认关闭</div>
+          </div>
+          <label class="switch"><input id="uploadToggle" type="checkbox" ${st.uploadEnabled ? "checked" : ""}><span class="slider"></span></label>
+        </div>
+        <div class="token-row" id="tokenRow" style="${st.authEnabled ? "" : "display:none"}">
+          <div class="token-val" id="tokenVal">${st.token}</div>
+          <button class="btn" id="refreshTokenBtn">${ICONS.refresh}刷新令牌</button>
+        </div>
+        <div class="modal-actions">
+          <button class="btn btn-primary" id="settingsClose">完成</button>
+        </div>
+      </div>
+    </div>
+
     <div class="modal-mask" id="modalMask">
       <div class="modal glass-strong">
         <h3 id="modalTitle">确认操作</h3>
@@ -267,6 +280,13 @@ function bindRunningEvents() {
   $("#openBtn").onclick = async () => {
     await OpenInBrowser(currentURL());
   };
+
+  // 共享设置弹窗
+  const settingsMask = $("#settingsMask");
+  $("#settingsBtn").onclick = () => settingsMask.classList.add("show");
+  $("#settingsClose").onclick = () => settingsMask.classList.remove("show");
+  settingsMask.onclick = (e) => { if (e.target === settingsMask) settingsMask.classList.remove("show"); };
+  $("#githubBtn").onclick = () => OpenInBrowser(GITHUB_URL);
   $("#authToggle").onclick = async (e) => {
     const v = (e.target as HTMLInputElement).checked;
     state.status = await SetAuthEnabled(v);
@@ -305,19 +325,20 @@ function bindRunningEvents() {
       await loadEntries();
     });
 
-  // 拖拽上传（桌面端取文件本地路径后复制）
+  // 拖拽上传：使用 Wails 原生 OnFileDrop，直接拿到操作系统的绝对路径
   const dz = $("#dropzone");
   dz.onclick = () => ($("#addFilesBtn") as HTMLButtonElement).click();
-  ["dragenter", "dragover"].forEach((ev) => dz.addEventListener(ev, (e) => { e.preventDefault(); dz.classList.add("drag"); }));
-  ["dragleave", "drop"].forEach((ev) => dz.addEventListener(ev, (e) => { e.preventDefault(); dz.classList.remove("drag"); }));
-  dz.addEventListener("drop", async (e) => {
-    const ev = e as DragEvent;
-    const paths = Array.from(ev.dataTransfer?.files ?? []).map((f) => (f as any).path).filter(Boolean);
-    if (!paths.length) { toast("无法获取拖放文件路径，请改用按钮选择", true); return; }
-    await AddFiles(paths, state.cwd);
-    toast(`已添加 ${paths.length} 个项目`);
-    await loadEntries();
-  });
+  OnFileDrop(async (_x: number, _y: number, paths: string[]) => {
+    if (!paths || !paths.length) return;
+    try {
+      // AddFiles 内部对文件与目录均适用（目录递归复制）
+      await AddFiles(paths, state.cwd);
+      toast(`已添加 ${paths.length} 个项目`);
+      await loadEntries();
+    } catch (e) {
+      toast(String(e), true);
+    }
+  }, true);
 }
 
 async function refreshAddr() {
