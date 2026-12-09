@@ -16,9 +16,9 @@ func main() {
 
 	err := wails.Run(&options.App{
 		Title:  "LocalShare · 局域网文件分享",
-		Width:  960,
+		Width:  840,
 		Height: 1100,
-		MinWidth:  800,
+		MinWidth:  720,
 		MinHeight: 900,
 		DragAndDrop: &options.DragAndDrop{
 			EnableFileDrop:     true, // 启用 Wails 原生文件拖放，回调返回真实绝对路径
