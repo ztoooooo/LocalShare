@@ -16,9 +16,9 @@ jobs:
       matrix:
         include:
           - os: windows-latest
-            label: windows_amd64
+            label: windows
           - os: ubuntu-latest
-            label: linux_amd64
+            label: linux
     runs-on: ${{ matrix.os }}
 
     steps:
